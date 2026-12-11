@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Калькулятор рабочих дней 2027</title>
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 440px; margin: 48px auto; padding: 0 16px; color: #1f2328; }
+  h1 { font-size: 22px; margin-bottom: 24px; }
+  label { display: block; margin: 14px 0 4px; font-size: 14px; color: #57606a; }
+  input { font: inherit; padding: 8px 10px; border: 1px solid #d0d7de; border-radius: 6px; width: 100%; box-sizing: border-box; }
+  button { font: inherit; margin-top: 20px; padding: 10px 18px; border: 0; border-radius: 6px; background: #1f6feb; color: #fff; cursor: pointer; }
+  button:hover { background: #1a5fd0; }
+  #result { margin-top: 24px; font-size: 28px; font-weight: 600; min-height: 36px; }
+  footer { margin-top: 48px; font-size: 13px; color: #57606a; }
+</style>
+</head>
+<body>
+<h1>Рабочие дни в 2027 году</h1>
+<label for="start">Дата начала</label>
+<input id="start" type="date">
+<label for="end">Дата окончания</label>
+<input id="end" type="date">
+<button id="calc" type="button">Посчитать</button>
+<div id="result"></div>
+<footer>Вариант 7AC8</footer>
+<script>
+// Нерабочие будни: государственные праздники, переносы и выходные компании
+var DAYS_OFF = {
+  "2027-01-01": 1, "2027-03-08": 1, "2027-03-10": 1, "2027-05-17": 1,
+  "2027-09-01": 1, "2027-10-01": 1, "2027-12-08": 1,
+  "2027-03-11": 1, "2027-03-22": 1, "2027-05-10": 1, "2027-09-02": 1, "2027-12-09": 1,
+  "2027-01-28": 1, "2027-05-19": 1, "2027-08-24": 1
+};
+// Рабочие субботы по переносам
+var WORK_SATURDAYS = { "2027-03-20": 1, "2027-09-11": 1, "2027-12-04": 1 };
+
+var MSG_YEAR = "Даты должны быть в пределах 2027 года";
+var MSG_ORDER = "Дата окончания раньше даты начала";
+
+function parse(value) {
+  var m = /^(\d{4,})-(\d{2})-(\d{2})$/.exec(value || "");
+  if (!m) return null;
+  return { y: +m[1], ms: Date.UTC(+m[1], +m[2] - 1, +m[3]) };
+}
+
+function isoUTC(ms) { return new Date(ms).toISOString().slice(0, 10); }
+
+function workdays(startMs, endMs) {
+  var count = 0, DAY = 86400000;
+  for (var t = startMs; t <= endMs; t += DAY) {
+    var key = isoUTC(t), dow = new Date(t).getUTCDay();
+    var weekend = dow === 0 || dow === 6;
+    if (WORK_SATURDAYS[key]) count++;
+    else if (!weekend && !DAYS_OFF[key]) count++;
+  }
+  return count;
+}
+
+function calculate(startValue, endValue) {
+  var s = parse(startValue), e = parse(endValue);
+  if (!s || !e || s.y !== 2027 || e.y !== 2027) return MSG_YEAR;
+  if (e.ms < s.ms) return MSG_ORDER;
+  return String(workdays(s.ms, e.ms));
+}
+
+document.getElementById("calc").addEventListener("click", function () {
+  document.getElementById("result").textContent =
+    calculate(document.getElementById("start").value, document.getElementById("end").value);
+});
+</script>
+</body>
+</html>
