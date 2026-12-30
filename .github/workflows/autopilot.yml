@@ -1,0 +1,35 @@
+name: Ежедневная сводка заявок
+
+on:
+  schedule:
+    - cron: "7 14 * * *"   # 19:07 по Ташкенту
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  summary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Посчитать сводку
+        run: python 07-autopilot/summary.py
+
+      - name: Сохранить сводку
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add 07-autopilot/reports
+          if git diff --cached --quiet; then
+            echo "Сводка не изменилась"
+          else
+            git commit -m "Сводка заявок за $(ls -t 07-autopilot/reports | head -1 | sed 's/.md$//')"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
